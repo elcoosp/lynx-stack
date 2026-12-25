@@ -2,7 +2,14 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -90,21 +97,13 @@ describe('register - hooks', () => {
         },
       )
 
-      // TypeScript 7 ships only the version from the package root.
-      const typescriptDir = path.join(consumerDir, 'node_modules/typescript')
-      await mkdir(path.join(typescriptDir, 'lib'), { recursive: true })
-      await writeFile(
-        path.join(typescriptDir, 'package.json'),
-        JSON.stringify({
-          name: 'typescript',
-          version: '7.1.2',
-          type: 'module',
-          exports: { '.': './lib/version.cjs' },
-        }),
-      )
-      await writeFile(
-        path.join(typescriptDir, 'lib/version.cjs'),
-        `module.exports = { version: '7.1.2', versionMajorMinor: '7.1' }\n`,
+      // Use the workspace's TypeScript 7 package as the consumer's TypeScript.
+      await symlink(
+        await realpath(
+          path.resolve(packageRoot, '../../../node_modules/@typescript/native'),
+        ),
+        path.join(consumerDir, 'node_modules/typescript'),
+        'junction',
       )
 
       await writeFile(
