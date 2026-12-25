@@ -52,9 +52,12 @@ export default defineConfig({
             },
           ],
         },
-        externals: [
-          'typescript',
-        ],
+        // Bundle the TypeScript compiler that `ts-blank-space` uses so the
+        // register hook does not depend on the consumer's TypeScript version.
+        // TypeScript 7 no longer ships the JS compiler API that `ts-blank-space`
+        // relies on, so resolving the root `typescript` import at runtime breaks
+        // loading `.ts` config files when a project uses TypeScript 7.
+        autoExternal: false,
       },
     },
   ],
@@ -78,6 +81,11 @@ export default defineConfig({
   },
   tools: {
     rspack: {
+      node: {
+        // The bundled TypeScript compiler checks `__filename` at startup.
+        __dirname: 'node-module',
+        __filename: 'node-module',
+      },
       optimization: {
         chunkIds: 'named',
       },
